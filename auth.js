@@ -1,7 +1,9 @@
 import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
-    sendPasswordResetEmail
+    sendPasswordResetEmail,
+    GoogleAuthProvider,
+    signInWithPopup
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { auth } from "./firebase-config.js";
 
@@ -10,7 +12,9 @@ const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
 const signupBtn = document.getElementById("signup-btn");
 const forgotBtn = document.getElementById("forgot-btn");
+const googleBtn = document.getElementById("google-btn");
 const statusMsg = document.getElementById("status-msg");
+const googleProvider = new GoogleAuthProvider();
 
 function showStatus(text, isError = false) {
     statusMsg.textContent = text;
@@ -60,6 +64,16 @@ forgotBtn.addEventListener("click", async () => {
     try {
         await sendPasswordResetEmail(auth, email);
         showStatus("Password reset email sent! Check your inbox.", false);
+    } catch (error) {
+        showStatus(error.message, true);
+    }
+});
+
+// Sign in with Google
+googleBtn.addEventListener("click", async () => {
+    try {
+        await signInWithPopup(auth, googleProvider);
+        window.location.href = "MainPage.html";
     } catch (error) {
         showStatus(error.message, true);
     }

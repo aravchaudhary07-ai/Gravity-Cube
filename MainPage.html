@@ -21,7 +21,7 @@
 
         onAuthStateChanged(auth, (user) => {
             if (user) {
-                welcomeText.textContent = "Logged in as: " + user.email;
+                welcomeText.textContent = "Logged in as: " + (user.displayName ? `${user.displayName} (${user.email})` : user.email);
             } else {
                 window.location.href = "index.html";
             }
