@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Login Page</title>
+        <link rel="stylesheet" href="text.css">
+    </head>
+    <body>
+        <div class="login-box">
+            <form class="login-form" id="login-form">
+                <input type="email" id="email" class="input-box" placeholder="Enter email" aria-label="Enter email" required>
+                <input type="password" id="password" class="input-box" placeholder="Enter password" aria-label="Enter password" required>
+                <button type="submit" class="submit-box">Enter</button>
+                <div class="action-row">
+                    <button type="button" id="signup-btn" class="small-box">Sign Up</button>
+                    <button type="button" id="forgot-btn" class="small-box">Forgot Password</button>
+                </div>
+                <p id="status-msg" class="status-msg" aria-live="polite"></p>
+            </form>
+        </div>
+        <script type="module" src="auth.js"></script>
+    </body>
+</html>
