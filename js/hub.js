@@ -1,0 +1,139 @@
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { auth } from "../firebase-config.js";
+
+const PILOT_KEY = "gravity_cube_pilot";
+const PROGRESS_KEY = "gravity_cube_progress";
+
+const CAMPAIGN_LEVELS = [
+  { id: 1, title: "First Flip", diff: "INTRO", desc: "Learn opposite-face Green gravity flips across the cube.", crystals: 10 },
+  { id: 2, title: "Around the Corner", diff: "EASY", desc: "Master 90° adjacent Red gravity shifts.", crystals: 15 },
+  { id: 3, title: "Hidden Vault", diff: "MEDIUM", desc: "Breach a sealed inner pocket using chained portals.", crystals: 20 },
+  { id: 4, title: "Chain Reaction", diff: "HARD", desc: "Multi-face portal routing with twin locked doors.", crystals: 25 },
+  { id: 5, title: "Gravity Labyrinth", diff: "MASTER", desc: "Full 25×25 6-face labyrinth to the Golden Core.", crystals: 25 }
+];
+
+let profile = JSON.parse(localStorage.getItem(PILOT_KEY) || "null");
+const progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{"cleared":[],"score":0,"crystals":0}');
+
+function applyAccent(hex) {
+  if (!hex) return;
+  document.documentElement.style.setProperty("--accent-color", hex);
+  document.documentElement.style.setProperty("--accent-glow", hex + "73");
+  const dot = document.getElementById("pilotAvatarDot");
+  if (dot) {
+    dot.style.background = hex;
+    dot.style.boxShadow = `0 0 8px ${hex}`;
+  }
+  if (window.updatePlayerCubeColor) window.updatePlayerCubeColor(hex);
+}
+
+function renderProfileUI(user) {
+  const callsign = profile?.callsign || user?.displayName || user?.email?.split("@")[0] || "PILOT-01";
+  const provider = profile?.provider || (user ? "CLOUD" : "GUEST");
+
+  document.getElementById("pilotCallsignDisplay").textContent = callsign;
+  document.getElementById("pilotProviderTag").textContent = provider;
+  document.getElementById("welcome-text").textContent = user?.email
+    ? `PILOT ONLINE: ${callsign} (${user.email})`
+    : `PILOT ONLINE: ${callsign}`;
+
+  document.getElementById("modalCallsign").textContent = callsign;
+  document.getElementById("modalProvider").textContent = provider;
+  document.getElementById("editCallsignInput").value = callsign;
+
+  const clearedCount = progress.cleared?.length || 0;
+  const pct = Math.round((clearedCount / CAMPAIGN_LEVELS.length) * 100);
+  document.getElementById("campaignSummary").textContent = `${clearedCount} / ${CAMPAIGN_LEVELS.length} CLEARED`;
+  document.getElementById("modalProgressText").textContent = `Campaign Progress: ${clearedCount} / ${CAMPAIGN_LEVELS.length} Levels Cleared`;
+  document.getElementById("modalProgressPct").textContent = `${pct}%`;
+  document.getElementById("modalProgressFill").style.width = `${pct}%`;
+  document.getElementById("statScore").textContent = progress.score || 0;
+  document.getElementById("statCrystals").textContent = progress.crystals || 0;
+
+  applyAccent(profile?.accentColor || "#00f0ff");
+}
+
+function renderLevels() {
+  const grid = document.getElementById("levelsGrid");
+  grid.innerHTML = CAMPAIGN_LEVELS.map((lvl) => {
+    const isCleared = progress.cleared?.includes(lvl.id);
+    return `
+      <article class="level-card">
+        <div class="level-top">
+          <span class="level-num">SECTOR 0${lvl.id}</span>
+          <span class="level-diff">${isCleared ? "✓ CLEARED" : lvl.diff}</span>
+        </div>
+        <div>
+          <h4 class="level-title">${lvl.title}</h4>
+          <p class="level-desc">${lvl.desc}</p>
+        </div>
+        <div class="level-stats">
+          <span>CRYSTALS: 0 / ${lvl.crystals}</span>
+          <span>25×25</span>
+        </div>
+        <a href="game.html?level=${lvl.id}" class="btn-level-play">ENTER SECTOR ➔</a>
+      </article>
+    `;
+  }).join("");
+}
+
+function updateDailyChallenge() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  document.getElementById("dailyDateLabel").textContent = `DAILY // ${y}-${m}-${d}`;
+  document.getElementById("dailySeedText").textContent = `SEED: ${y}${m}${d}`;
+
+  const tomorrow = new Date(now);
+  tomorrow.setHours(24, 0, 0, 0);
+  const diff = Math.max(0, Math.floor((tomorrow - now) / 1000));
+  const hrs = String(Math.floor(diff / 3600)).padStart(2, "0");
+  const mins = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+  const secs = String(diff % 60).padStart(2, "0");
+  document.getElementById("dailyCountdown").textContent = `RESETS IN: ${hrs}:${mins}:${secs}`;
+}
+
+// Auth Gate
+onAuthStateChanged(auth, (user) => {
+  if (!user && !profile?.isGuest) {
+    window.location.href = "index.html";
+    return;
+  }
+  renderProfileUI(user);
+});
+
+// Log Out
+document.getElementById("logout-btn").addEventListener("click", async () => {
+  localStorage.removeItem(PILOT_KEY);
+  try {
+    await signOut(auth);
+  } finally {
+    window.location.href = "index.html";
+  }
+});
+
+// Profile Modal
+const modal = document.getElementById("profileModal");
+document.getElementById("openProfileBtn").addEventListener("click", () => {
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+});
+document.getElementById("closeProfileBtn").addEventListener("click", () => {
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+});
+document.getElementById("saveProfileBtn").addEventListener("click", () => {
+  const nextName = document.getElementById("editCallsignInput").value.trim();
+  if (nextName) {
+    profile = { ...(profile || {}), callsign: nextName };
+    localStorage.setItem(PILOT_KEY, JSON.stringify(profile));
+    renderProfileUI(auth.currentUser);
+  }
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+});
+
+renderLevels();
+updateDailyChallenge();
+setInterval(updateDailyChallenge, 1000);

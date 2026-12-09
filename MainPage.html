@@ -1,36 +1,141 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GRAVITY CUBE 2.0 // Mission Hub</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2303060d' stroke='%2300f0ff' stroke-width='3'/%3E%3Crect x='10' y='10' width='12' height='12' rx='2' fill='%23ffcf24'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/hub.css" />
 </head>
 <body>
-    <h1>this is main page</h1>
-    <p id="welcome-text"></p>
-    <button id="logout-btn" type="button">Log Out</button>
+  <div id="bgCanvasContainer"></div>
 
-    <script type="module">
-        import {
-            onAuthStateChanged,
-            signOut
-        } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-        import { auth } from "./firebase-config.js";
+  <nav class="hub-nav">
+    <a href="MainPage.html" class="nav-brand">
+      <div class="nav-logo-cube"></div>
+      <div class="nav-title">
+        <h1>GRAVITY CUBE 2.0</h1>
+        <span>QUANTUM LABYRINTH MISSION HUB</span>
+      </div>
+    </a>
 
-        const welcomeText = document.getElementById("welcome-text");
+    <div class="nav-actions">
+      <button type="button" class="pilot-profile-badge" id="openProfileBtn" title="Open Pilot Profile">
+        <span class="pilot-avatar-dot" id="pilotAvatarDot"></span>
+        <span class="pilot-callsign-text" id="pilotCallsignDisplay">PILOT</span>
+        <span class="pilot-provider-tag" id="pilotProviderTag">CLOUD</span>
+      </button>
+      <a href="admin.html" class="btn-admin" id="adminBtn">ADMIN</a>
+      <button type="button" class="btn-logout" id="logout-btn">LOG OUT</button>
+    </div>
+  </nav>
 
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                welcomeText.textContent = "Logged in as: " + (user.displayName ? `${user.displayName} (${user.email})` : user.email);
-            } else {
-                window.location.href = "index.html";
-            }
-        });
+  <main class="hub-main">
+    <section class="hero-grid">
+      <div class="glass-card">
+        <div class="hero-tag">
+          <span>●</span>
+          <span id="welcome-text">PILOT READY</span>
+        </div>
+        <h2 class="hero-title">6-FACE 3D GRAVITY LABYRINTH</h2>
+        <p class="hero-desc">
+          Master opposite-face gravity flips (Green) and 90° adjacent shifts (Red) across a 6-sided 25×25 cube to reach the Golden Core.
+        </p>
+        <a href="game.html?level=1" class="btn-primary" id="continueBtn">
+          <span>▶ LAUNCH LEVEL 1</span>
+        </a>
+      </div>
 
-        document.getElementById("logout-btn").addEventListener("click", async () => {
-            await signOut(auth);
-            window.location.href = "index.html";
-        });
-    </script>
+      <div class="glass-card daily-card">
+        <div>
+          <div class="daily-badge">★ DAILY PUZZLE CHALLENGE</div>
+          <h3 style="font-family: var(--font-display); font-size: 17px; margin-top: 6px;" id="dailyDateLabel">TODAY'S CUBE</h3>
+          <p class="daily-seed" id="dailySeedText">SEED: --------</p>
+          <p class="daily-seed" id="dailyCountdown">RESETS IN: --:--:--</p>
+        </div>
+        <a href="game.html?mode=daily" class="btn-gold">
+          <span>⚡ PLAY DAILY PUZZLE</span>
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-header">
+        <h3>CAMPAIGN SECTORS</h3>
+        <span class="section-sub" id="campaignSummary">0 / 5 CLEARED</span>
+      </div>
+      <div class="levels-grid" id="levelsGrid"></div>
+    </section>
+
+    <section class="glass-card">
+      <div class="section-header" style="margin-bottom: 10px;">
+        <h3>GRAVITY WARP MECHANICS</h3>
+      </div>
+      <div class="mechanics-grid">
+        <div class="mech-item">
+          <span class="mech-dot" style="background: var(--portal-green); box-shadow: 0 0 8px var(--portal-green);"></span>
+          <span><strong>GREEN:</strong> Opposite Face Flip</span>
+        </div>
+        <div class="mech-item">
+          <span class="mech-dot" style="background: var(--portal-red); box-shadow: 0 0 8px var(--portal-red);"></span>
+          <span><strong>RED:</strong> 90° Adjacent Shift</span>
+        </div>
+        <div class="mech-item">
+          <span class="mech-dot" style="background: var(--goal-gold); box-shadow: 0 0 8px var(--goal-gold);"></span>
+          <span><strong>GOLD:</strong> Target Objective Core</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pilot Profile Modal -->
+  <div class="modal-backdrop" id="profileModal" aria-hidden="true">
+    <div class="profile-modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="modalCallsign" style="font-family: var(--font-display); font-size: 19px;">PILOT</h2>
+          <div class="modal-rank" id="modalRank">RANK 1 // CUBE INITIATE</div>
+        </div>
+        <span class="pilot-provider-tag" id="modalProvider">GUEST</span>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-row">
+          <span id="modalProgressText">Campaign Progress: 0 / 5 Levels Cleared</span>
+          <span id="modalProgressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="modalProgressFill" style="width: 0%;"></div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-label">TOTAL SCORE</div>
+            <div class="stat-val" id="statScore" style="color: var(--goal-gold);">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">CRYSTALS</div>
+            <div class="stat-val" id="statCrystals" style="color: var(--accent-color);">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-field">
+        <label for="editCallsignInput">Edit Pilot Callsign</label>
+        <input class="modal-input" type="text" id="editCallsignInput" maxlength="24" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="closeProfileBtn">Close</button>
+        <button type="button" class="btn-primary" id="saveProfileBtn">Save Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/login-bg.js"></script>
+  <script type="module" src="js/hub.js"></script>
 </body>
 </html>
