@@ -44,6 +44,7 @@ export async function saveProfileToCloud(user, { callsign, accentColor }) {
     await setDoc(
       doc(db, "users", user.uid),
       {
+        email: user.email || null,
         callsign,
         accentColor,
         updatedAt: new Date().toISOString()
@@ -86,6 +87,7 @@ export async function saveLevelClear({ levelId, score, crystals, moves, flips })
     await setDoc(
       doc(db, "users", user.uid),
       {
+        email: user.email || null,
         callsign: pilot?.callsign || user.displayName || user.email?.split("@")[0] || "PILOT",
         accentColor: pilot?.accentColor || "#00f0ff",
         clearedLevels: progress.cleared,
