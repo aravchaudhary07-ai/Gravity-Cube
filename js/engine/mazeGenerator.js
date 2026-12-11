@@ -195,27 +195,31 @@ export function buildLevelWorld(levelConfig) {
     }
   });
 
-  // Scatter collectible crystals only on reachable faces (faces with start, goal, or portals)
-  const reachableFaces = FACES.filter((f) => facePoints[f].length > 0);
-  const rng = mulberry32((levelConfig.seed || 999) + 777);
+  // Use custom crystals if provided, otherwise scatter on reachable faces
   const crystals = [];
-  const used = new Set([
-    `${levelConfig.start.face}:${levelConfig.start.r},${levelConfig.start.c}`,
-    `${levelConfig.goal.face}:${levelConfig.goal.r},${levelConfig.goal.c}`,
-    ...Object.keys(portalMap)
-  ]);
+  if (Array.isArray(levelConfig.crystals) && levelConfig.crystals.length > 0) {
+    levelConfig.crystals.forEach((cr) => crystals.push({ ...cr, collected: false }));
+  } else {
+    const reachableFaces = FACES.filter((f) => facePoints[f].length > 0);
+    const rng = mulberry32((levelConfig.seed || 999) + 777);
+    const used = new Set([
+      `${levelConfig.start.face}:${levelConfig.start.r},${levelConfig.start.c}`,
+      `${levelConfig.goal.face}:${levelConfig.goal.r},${levelConfig.goal.c}`,
+      ...Object.keys(portalMap)
+    ]);
 
-  const targetCrystals = levelConfig.crystalCount ?? 15;
-  let guard = 0;
-  while (crystals.length < targetCrystals && guard < 1500) {
-    guard++;
-    const face = reachableFaces[Math.floor(rng() * reachableFaces.length)];
-    const r = 1 + Math.floor(rng() * (size - 2));
-    const c = 1 + Math.floor(rng() * (size - 2));
-    const key = `${face}:${r},${c}`;
-    if (grids[face][r][c] === 0 && !used.has(key)) {
-      used.add(key);
-      crystals.push({ face, r, c, collected: false });
+    const targetCrystals = levelConfig.crystalCount ?? 15;
+    let guard = 0;
+    while (crystals.length < targetCrystals && guard < 1500) {
+      guard++;
+      const face = reachableFaces[Math.floor(rng() * reachableFaces.length)];
+      const r = 1 + Math.floor(rng() * (size - 2));
+      const c = 1 + Math.floor(rng() * (size - 2));
+      const key = `${face}:${r},${c}`;
+      if (grids[face][r][c] === 0 && !used.has(key)) {
+        used.add(key);
+        crystals.push({ face, r, c, collected: false });
+      }
     }
   }
 

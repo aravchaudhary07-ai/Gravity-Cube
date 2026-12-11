@@ -1,5 +1,6 @@
 import { onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { auth } from "../firebase-config.js";
+import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { ADMIN_UID, auth, db } from "../firebase-config.js";
 import { loadProgress, saveProfileToCloud } from "./progress.js?v=3";
 
 const PILOT_KEY = "gravity_cube_pilot";
@@ -15,6 +16,7 @@ const CAMPAIGN_LEVELS = [
 
 let profile = JSON.parse(localStorage.getItem(PILOT_KEY) || "null");
 let progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{"cleared":[],"score":0,"crystals":0}');
+let allLevels = [...CAMPAIGN_LEVELS];
 
 function applyAccent(hex) {
   if (!hex) return;
@@ -43,9 +45,9 @@ function renderProfileUI(user) {
   document.getElementById("editCallsignInput").value = callsign;
 
   const clearedCount = progress.cleared?.length || 0;
-  const pct = Math.round((clearedCount / CAMPAIGN_LEVELS.length) * 100);
-  document.getElementById("campaignSummary").textContent = `${clearedCount} / ${CAMPAIGN_LEVELS.length} CLEARED`;
-  document.getElementById("modalProgressText").textContent = `Campaign Progress: ${clearedCount} / ${CAMPAIGN_LEVELS.length} Levels Cleared`;
+  const pct = Math.round((clearedCount / allLevels.length) * 100);
+  document.getElementById("campaignSummary").textContent = `${clearedCount} / ${allLevels.length} CLEARED`;
+  document.getElementById("modalProgressText").textContent = `Campaign Progress: ${clearedCount} / ${allLevels.length} Levels Cleared`;
   document.getElementById("modalProgressPct").textContent = `${pct}%`;
   document.getElementById("modalProgressFill").style.width = `${pct}%`;
   document.getElementById("statScore").textContent = progress.score || 0;
@@ -56,7 +58,7 @@ function renderProfileUI(user) {
 
 function renderLevels() {
   const cleared = progress.cleared || [];
-  const nextLevel = CAMPAIGN_LEVELS.find((l) => !cleared.includes(l.id)) || CAMPAIGN_LEVELS[CAMPAIGN_LEVELS.length - 1];
+  const nextLevel = allLevels.find((l) => !cleared.includes(l.id)) || allLevels[allLevels.length - 1];
   const continueBtn = document.getElementById("continueBtn");
   if (continueBtn) {
     continueBtn.href = `game.html?level=${nextLevel.id}`;
@@ -64,7 +66,7 @@ function renderLevels() {
   }
 
   const grid = document.getElementById("levelsGrid");
-  grid.innerHTML = CAMPAIGN_LEVELS.map((lvl) => {
+  grid.innerHTML = allLevels.map((lvl) => {
     const isCleared = cleared.includes(lvl.id);
     const isUnlocked = lvl.id === 1 || cleared.includes(lvl.id - 1);
     const statusLabel = isCleared ? "✓ CLEARED" : isUnlocked ? lvl.diff : "🔒 LOCKED";
@@ -72,7 +74,7 @@ function renderLevels() {
     return `
       <article class="level-card ${isUnlocked ? "" : "locked"}">
         <div class="level-top">
-          <span class="level-num">SECTOR 0${lvl.id}</span>
+          <span class="level-num">SECTOR ${String(lvl.id).padStart(2, "0")}</span>
           <span class="level-diff">${statusLabel}</span>
         </div>
         <div>
@@ -81,16 +83,37 @@ function renderLevels() {
         </div>
         <div class="level-stats">
           <span>CRYSTALS: 0 / ${lvl.crystals}</span>
-          <span>25×25</span>
+          <span>${lvl.size || 25}×${lvl.size || 25}</span>
         </div>
         ${
           isUnlocked
             ? `<a href="game.html?level=${lvl.id}" class="btn-level-play">ENTER SECTOR ➔</a>`
-            : `<span class="btn-level-locked">CLEAR SECTOR 0${lvl.id - 1} FIRST</span>`
+            : `<span class="btn-level-locked">CLEAR SECTOR ${String(lvl.id - 1).padStart(2, "0")} FIRST</span>`
         }
       </article>
     `;
   }).join("");
+}
+
+async function loadCloudLevels() {
+  try {
+    const snap = await getDocs(collection(db, "levels"));
+    const map = new Map(CAMPAIGN_LEVELS.map((l) => [l.id, { ...l, size: l.size || 25 }]));
+    snap.forEach((d) => {
+      const data = d.data();
+      map.set(Number(data.id), {
+        id: Number(data.id),
+        title: data.title || `Sector ${data.id}`,
+        diff: data.diff || "CUSTOM",
+        desc: `Custom ${data.size}×${data.size} Gravity Sector.`,
+        crystals: data.crystalCount ?? 0,
+        size: data.size || 15
+      });
+    });
+    allLevels = Array.from(map.values()).sort((a, b) => a.id - b.id);
+  } catch (err) {
+    console.warn("Cloud levels load skipped:", err.message);
+  }
 }
 
 function updateDailyChallenge() {
@@ -116,6 +139,10 @@ onAuthStateChanged(auth, async (user) => {
     window.location.href = "index.html";
     return;
   }
+  const adminBtn = document.getElementById("adminBtn");
+  if (adminBtn && user?.uid === ADMIN_UID) {
+    adminBtn.style.display = "inline-flex";
+  }
   progress = await loadProgress(user);
   if (user && (progress.callsign || progress.accentColor)) {
     profile = {
@@ -131,6 +158,7 @@ onAuthStateChanged(auth, async (user) => {
       accentColor: profile?.accentColor || "#00f0ff"
     });
   }
+  await loadCloudLevels();
   renderProfileUI(user);
   renderLevels();
 });

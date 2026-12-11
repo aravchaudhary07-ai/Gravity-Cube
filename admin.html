@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GRAVITY CUBE 2.0 // Admin Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2303060d' stroke='%2300f0ff' stroke-width='3'/%3E%3Crect x='10' y='10' width='12' height='12' rx='2' fill='%23ffcf24'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <nav class="admin-nav">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <a href="MainPage.html" class="btn-back">← HUB</a>
+      <h1>ADMIN STUDIO // LEVEL ARCHITECT</h1>
+    </div>
+    <span id="adminBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--green);">VERIFYING...</span>
+  </nav>
+
+  <main class="admin-layout">
+    <section style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card">
+        <h2>1. LEVEL SETTINGS</h2>
+        <div class="form-row">
+          <div class="field">
+            <label for="lvlId">Level Number</label>
+            <input type="number" id="lvlId" value="6" min="1" max="99" />
+          </div>
+          <div class="field">
+            <label for="lvlSize">Cube Size</label>
+            <select id="lvlSize">
+              <option value="11">11 × 11</option>
+              <option value="13">13 × 13</option>
+              <option value="15" selected>15 × 15</option>
+              <option value="19">19 × 19</option>
+              <option value="25">25 × 25</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="lvlTitle">Title</label>
+            <input type="text" id="lvlTitle" value="Quantum Vault" maxlength="30" />
+          </div>
+          <div class="field">
+            <label for="lvlDiff">Difficulty</label>
+            <select id="lvlDiff">
+              <option value="INTRO">INTRO</option>
+              <option value="EASY">EASY</option>
+              <option value="MEDIUM" selected>MEDIUM</option>
+              <option value="HARD">HARD</option>
+              <option value="MASTER">MASTER</option>
+            </select>
+          </div>
+        </div>
+        <div class="action-bar" style="margin-bottom:0;">
+          <button type="button" class="chip-btn" id="autoMazeBtn">🎲 Auto-Fill Maze</button>
+          <button type="button" class="chip-btn" id="clearMazeBtn">🧹 Clear Floors</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. PUBLISHED CLOUD LEVELS</h2>
+        <div class="published-list" id="publishedList">
+          <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">Loading...</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. 6-FACE VISUAL GRID PAINTER</h2>
+
+      <div class="face-tabs" id="faceTabs"></div>
+
+      <div class="brush-bar" id="brushBar">
+        <button type="button" class="chip-btn active" data-brush="wall">🧱 Wall</button>
+        <button type="button" class="chip-btn" data-brush="floor">⬜ Floor</button>
+        <button type="button" class="chip-btn" data-brush="start">🚀 Start</button>
+        <button type="button" class="chip-btn" data-brush="goal">★ Goal</button>
+        <button type="button" class="chip-btn" data-brush="crystal">💎 Crystal</button>
+        <button type="button" class="chip-btn" data-brush="green">🟢 Green TP</button>
+        <button type="button" class="chip-btn" data-brush="red">🔴 Red TP</button>
+      </div>
+
+      <div class="grid-wrap">
+        <div class="paint-grid" id="paintGrid"></div>
+      </div>
+
+      <div class="action-bar" style="margin-top:14px;">
+        <button type="button" class="chip-btn" id="validateBtn">✓ Validate (BFS)</button>
+        <button type="button" class="btn-primary" id="testPlayBtn">▶ Test Play</button>
+        <button type="button" class="btn-gold" id="publishBtn">☁ Publish Live</button>
+      </div>
+
+      <p class="status-line" id="adminStatus"></p>
+    </section>
+  </main>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

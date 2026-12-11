@@ -1,6 +1,7 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { auth } from "../../firebase-config.js";
-import { getDailyLevel, getLevelById } from "../../levels/levels.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { auth, db } from "../../firebase-config.js";
+import { CAMPAIGN_LEVELS, getDailyLevel, getLevelById } from "../../levels/levels.js";
 import { buildLevelWorld } from "./mazeGenerator.js";
 import { CubeWorld3D, FACE_BASIS } from "./cubeWorld.js";
 import { FogMinimap } from "./minimap.js";
@@ -9,15 +10,34 @@ import { saveLevelClear, loadProgress } from "../progress.js";
 const PILOT_KEY = "gravity_cube_pilot";
 const profile = JSON.parse(localStorage.getItem(PILOT_KEY) || "null");
 
-// Determine level from URL
+// Determine level from URL (daily, preview, built-in campaign, or Firestore cloud level)
 const params = new URLSearchParams(window.location.search);
-const isDaily = params.get("mode") === "daily";
-const levelConfig = isDaily
-  ? getDailyLevel()
-  : getLevelById(params.get("level") || 1);
+const modeParam = params.get("mode");
+const isDaily = modeParam === "daily";
+const isPreview = modeParam === "preview";
+
+async function resolveLevelConfig() {
+  if (isPreview) {
+    const raw = localStorage.getItem("gravity_cube_preview_level");
+    if (raw) return JSON.parse(raw);
+  }
+  if (isDaily) return getDailyLevel();
+
+  const reqId = Number(params.get("level") || 1);
+  const builtIn = CAMPAIGN_LEVELS.find((l) => l.id === reqId);
+  try {
+    const snap = await getDoc(doc(db, "levels", String(reqId)));
+    if (snap.exists()) return snap.data();
+  } catch (err) {
+    console.warn("Cloud level fetch skipped:", err.message);
+  }
+  return builtIn || getLevelById(1);
+}
+
+const levelConfig = await resolveLevelConfig();
 
 function checkLevelUnlock(progress) {
-  if (isDaily || levelConfig.id === 1) return true;
+  if (isDaily || isPreview || levelConfig.id === 1) return true;
   return (progress?.cleared || []).includes(levelConfig.id - 1);
 }
 
@@ -169,13 +189,15 @@ async function handleWin() {
   score += clearBonus;
   updateHUD();
 
-  await saveLevelClear({
-    levelId: levelConfig.id,
-    score,
-    crystals: collectedCrystals,
-    moves,
-    flips
-  });
+  if (!isPreview) {
+    await saveLevelClear({
+      levelId: levelConfig.id,
+      score,
+      crystals: collectedCrystals,
+      moves,
+      flips
+    });
+  }
 
   document.getElementById("winSub").textContent = levelConfig.title;
   document.getElementById("winStats").innerHTML = `
