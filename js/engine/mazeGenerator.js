@@ -152,6 +152,53 @@ function parseCustomGrid(lines) {
 }
 
 /**
+ * BFS flood-fill from start across all connected portals, treating goal as blocked,
+ * so every returned floor tile is guaranteed reachable before winning.
+ */
+function getReachableFloorTiles(grids, start, goal, portalMap, excludeSet) {
+  const size = grids[start.face].length;
+  const startKey = `${start.face}:${start.r},${start.c}`;
+  const visited = new Set([startKey]);
+  const queue = [{ face: start.face, r: start.r, c: start.c }];
+  const tiles = [];
+  const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+  let head = 0;
+  while (head < queue.length) {
+    const cur = queue[head++];
+    const curKey = `${cur.face}:${cur.r},${cur.c}`;
+    if (!excludeSet.has(curKey)) {
+      tiles.push({ face: cur.face, r: cur.r, c: cur.c });
+    }
+
+    const portal = portalMap[curKey];
+    if (portal) {
+      const t = portal.target;
+      const tKey = `${t.face}:${t.r},${t.c}`;
+      if (!visited.has(tKey) && !(t.face === goal.face && t.r === goal.r && t.c === goal.c)) {
+        visited.add(tKey);
+        queue.push({ face: t.face, r: t.r, c: t.c });
+      }
+    }
+
+    for (const [dr, dc] of dirs) {
+      const nr = cur.r + dr;
+      const nc = cur.c + dc;
+      if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+      if (grids[cur.face][nr][nc] !== 0) continue;
+      if (cur.face === goal.face && nr === goal.r && nc === goal.c) continue;
+
+      const nKey = `${cur.face}:${nr},${nc}`;
+      if (!visited.has(nKey)) {
+        visited.add(nKey);
+        queue.push({ face: cur.face, r: nr, c: nc });
+      }
+    }
+  }
+  return tiles;
+}
+
+/**
  * Builds the full 6-face world data from a level config (supports both seed and custom grids).
  */
 export function buildLevelWorld(levelConfig) {
@@ -195,31 +242,34 @@ export function buildLevelWorld(levelConfig) {
     }
   });
 
-  // Use custom crystals if provided, otherwise scatter on reachable faces
+  // Use custom crystals if provided, otherwise place only on BFS-verified reachable tiles
   const crystals = [];
   if (Array.isArray(levelConfig.crystals) && levelConfig.crystals.length > 0) {
     levelConfig.crystals.forEach((cr) => crystals.push({ ...cr, collected: false }));
   } else {
-    const reachableFaces = FACES.filter((f) => facePoints[f].length > 0);
-    const rng = mulberry32((levelConfig.seed || 999) + 777);
     const used = new Set([
       `${levelConfig.start.face}:${levelConfig.start.r},${levelConfig.start.c}`,
       `${levelConfig.goal.face}:${levelConfig.goal.r},${levelConfig.goal.c}`,
       ...Object.keys(portalMap)
     ]);
 
-    const targetCrystals = levelConfig.crystalCount ?? 15;
-    let guard = 0;
-    while (crystals.length < targetCrystals && guard < 1500) {
-      guard++;
-      const face = reachableFaces[Math.floor(rng() * reachableFaces.length)];
-      const r = 1 + Math.floor(rng() * (size - 2));
-      const c = 1 + Math.floor(rng() * (size - 2));
-      const key = `${face}:${r},${c}`;
-      if (grids[face][r][c] === 0 && !used.has(key)) {
-        used.add(key);
-        crystals.push({ face, r, c, collected: false });
-      }
+    const reachableTiles = getReachableFloorTiles(
+      grids,
+      levelConfig.start,
+      levelConfig.goal,
+      portalMap,
+      used
+    );
+
+    const rng = mulberry32((levelConfig.seed || 999) + 777);
+    for (let i = reachableTiles.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [reachableTiles[i], reachableTiles[j]] = [reachableTiles[j], reachableTiles[i]];
+    }
+
+    const targetCrystals = Math.min(levelConfig.crystalCount ?? 15, reachableTiles.length);
+    for (let i = 0; i < targetCrystals; i++) {
+      crystals.push({ ...reachableTiles[i], collected: false });
     }
   }
 

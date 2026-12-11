@@ -92,6 +92,17 @@ export const CAMPAIGN_LEVELS = [
   }
 ];
 
+function seededRng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export function getDailyLevel() {
   const now = new Date();
   const y = now.getFullYear();
@@ -99,6 +110,44 @@ export function getDailyLevel() {
   const d = String(now.getDate()).padStart(2, "0");
   const seed = Number(`${y}${m}${d}`);
   const size = 19;
+
+  const rng = seededRng(seed + 42);
+  const faceOrder = [...FACES];
+  for (let i = faceOrder.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [faceOrder[i], faceOrder[j]] = [faceOrder[j], faceOrder[i]];
+  }
+
+  const maxIdx = Math.floor((size - 2) / 2);
+  const randOdd = () => 1 + Math.floor(rng() * maxIdx) * 2;
+  const used = new Set();
+
+  const pickPoint = (face) => {
+    for (let i = 0; i < 40; i++) {
+      const r = randOdd();
+      const c = randOdd();
+      const key = `${face}:${r},${c}`;
+      if (!used.has(key)) {
+        used.add(key);
+        return { face, r, c };
+      }
+    }
+    return { face, r: 1, c: 1 };
+  };
+
+  const start = pickPoint(faceOrder[0]);
+  const portals = [];
+  for (let i = 0; i < faceOrder.length - 1; i++) {
+    const type = i % 2 === 0 ? "green" : "red";
+    const id = (type === "green" ? "G" : "R") + (i + 1);
+    portals.push({
+      id,
+      type,
+      a: pickPoint(faceOrder[i]),
+      b: pickPoint(faceOrder[i + 1])
+    });
+  }
+  const goal = pickPoint(faceOrder[faceOrder.length - 1]);
 
   return {
     id: `daily_${y}${m}${d}`,
@@ -109,14 +158,9 @@ export function getDailyLevel() {
     enforceWallRatio: true,
     minWallRatio: 0.46,
     crystalCount: 20,
-    start: { face: "BOTTOM", r: 1, c: 1 },
-    goal: { face: "TOP", r: 17, c: 17 },
-    portals: [
-      { id: "G1", type: "green", a: { face: "BOTTOM", r: 17, c: 9 }, b: { face: "TOP", r: 1, c: 9 } },
-      { id: "R1", type: "red", a: { face: "TOP", r: 9, c: 1 }, b: { face: "LEFT", r: 9, c: 17 } },
-      { id: "G2", type: "green", a: { face: "LEFT", r: 17, c: 13 }, b: { face: "RIGHT", r: 1, c: 13 } },
-      { id: "R2", type: "red", a: { face: "RIGHT", r: 17, c: 5 }, b: { face: "TOP", r: 15, c: 15 } }
-    ]
+    start,
+    goal,
+    portals
   };
 }
 
