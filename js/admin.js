@@ -2,7 +2,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/f
 import { collection, deleteDoc, doc, getDocs, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { ADMIN_UID, auth, db } from "../firebase-config.js";
 import { FACES } from "../levels/levels.js";
-import { bfsPath, buildLevelWorld } from "./engine/mazeGenerator.js";
+import { bfsPath, buildLevelWorld, mulberry32 } from "./engine/mazeGenerator.js";
 
 let activeFace = "BOTTOM";
 let activeBrush = "wall";
@@ -13,7 +13,6 @@ let goal = { face: "TOP", r: 13, c: 13 };
 let crystals = [];
 let portals = [];
 let pendingPortal = null;
-let painting = false;
 
 const statusEl = document.getElementById("adminStatus");
 
@@ -57,7 +56,7 @@ function applyBrush(r, c) {
   if (r === 0 || c === 0 || r === size - 1 || c === size - 1) return;
 
   if (activeBrush === "wall") {
-    grids[activeFace][r][c] = 1;
+    grids[activeFace][r][c] = grids[activeFace][r][c] === 1 ? 0 : 1;
   } else if (activeBrush === "floor") {
     grids[activeFace][r][c] = 0;
     crystals = crystals.filter((cr) => !(cr.face === activeFace && cr.r === r && cr.c === c));
@@ -125,22 +124,12 @@ function renderGrid() {
         }
       }
 
-      cell.addEventListener("pointerdown", () => {
-        painting = true;
-        applyBrush(r, c);
-      });
-      cell.addEventListener("pointerenter", () => {
-        if (painting && (activeBrush === "wall" || activeBrush === "floor")) {
-          applyBrush(r, c);
-        }
-      });
-
+      // Single-click only (no accidental drag-painting)
+      cell.addEventListener("click", () => applyBrush(r, c));
       gridEl.appendChild(cell);
     }
   }
 }
-
-window.addEventListener("pointerup", () => { painting = false; });
 
 function buildConfigObject() {
   const stringGrids = {};
@@ -153,6 +142,7 @@ function buildConfigObject() {
     title: document.getElementById("lvlTitle").value.trim() || "Custom Sector",
     diff: document.getElementById("lvlDiff").value,
     size,
+    seed: Number(document.getElementById("lvlSeed").value) || null,
     crystalCount: crystals.length,
     crystals,
     start,
@@ -162,44 +152,74 @@ function buildConfigObject() {
   };
 }
 
+function loadLevelIntoEditor(data) {
+  document.getElementById("lvlId").value = data.id || 6;
+  document.getElementById("lvlTitle").value = data.title || "Custom Sector";
+  document.getElementById("lvlDiff").value = data.diff || "MEDIUM";
+  document.getElementById("lvlSize").value = String(data.size || 15);
+  document.getElementById("lvlSeed").value = data.seed || "";
+  document.getElementById("lvlPortals").value = String(data.portals?.length || 6);
+  document.getElementById("lvlCrystals").value = String(data.crystals?.length ?? data.crystalCount ?? 18);
+
+  size = Number(data.size || 15);
+  start = data.start ? { ...data.start } : { face: "BOTTOM", r: 1, c: 1 };
+  goal = data.goal ? { ...data.goal } : { face: "TOP", r: size - 2, c: size - 2 };
+  portals = Array.isArray(data.portals) ? JSON.parse(JSON.stringify(data.portals)) : [];
+  crystals = Array.isArray(data.crystals) ? JSON.parse(JSON.stringify(data.crystals)) : [];
+  pendingPortal = null;
+
+  if (data.grids) {
+    FACES.forEach((f) => {
+      if (data.grids[f]) {
+        grids[f] = data.grids[f].map((row) => row.split("").map((ch) => (ch === "#" ? 1 : 0)));
+      }
+    });
+  } else {
+    const world = buildLevelWorld(data);
+    grids = world.grids;
+    if (crystals.length === 0) {
+      crystals = world.crystals.map(({ face, r, c }) => ({ face, r, c }));
+    }
+  }
+
+  activeFace = start.face || "BOTTOM";
+  renderFaceTabs();
+  renderGrid();
+  setStatus(`Loaded Sector ${data.id} ("${data.title}") into editor.`, true);
+}
+
 function validateLevel() {
-  // BFS graph across faces + portals
+  const time = new Date().toLocaleTimeString();
   const visited = new Set([`${start.face}:${start.r},${start.c}`]);
-  const queue = [{ ...start }];
+  const queue = [{ ...start, hops: 0 }];
 
   while (queue.length > 0) {
     const cur = queue.shift();
-    if (cur.face === goal.face && cur.r === goal.r && cur.c === goal.c) {
-      setStatus("✓ Valid! Start can reach Goal through your portals.", true);
+
+    if (cur.face === goal.face && bfsPath(grids[cur.face], cur, goal)) {
+      setStatus(`✓ Valid! Solvable in ${cur.hops} portal hop(s) (checked ${time}).`, true);
       return true;
     }
 
-    // Check portals on this face
     for (const p of portals) {
       if (p.a.face === cur.face && bfsPath(grids[cur.face], cur, p.a)) {
         const k = `${p.b.face}:${p.b.r},${p.b.c}`;
         if (!visited.has(k)) {
           visited.add(k);
-          queue.push({ ...p.b });
+          queue.push({ ...p.b, hops: cur.hops + 1 });
         }
       }
       if (p.b.face === cur.face && bfsPath(grids[cur.face], cur, p.b)) {
         const k = `${p.a.face}:${p.a.r},${p.a.c}`;
         if (!visited.has(k)) {
           visited.add(k);
-          queue.push({ ...p.a });
+          queue.push({ ...p.a, hops: cur.hops + 1 });
         }
       }
     }
-
-    // Direct goal on same face
-    if (cur.face === goal.face && bfsPath(grids[cur.face], cur, goal)) {
-      setStatus("✓ Valid! Start can reach Goal.", true);
-      return true;
-    }
   }
 
-  setStatus("✗ Unreachable! Make sure walls don't block Start → Portals → Goal.", false);
+  setStatus(`✗ Unreachable! Walls block Start → Portals → Goal (checked ${time}).`, false);
   return false;
 }
 
@@ -212,16 +232,23 @@ async function loadPublishedLevels() {
       return;
     }
     listEl.innerHTML = "";
-    snap.forEach((d) => {
-      const data = d.data();
+    const docs = [];
+    snap.forEach((d) => docs.push({ docId: d.id, data: d.data() }));
+    docs.sort((a, b) => Number(a.data.id) - Number(b.data.id));
+
+    docs.forEach(({ docId, data }) => {
       const row = document.createElement("div");
       row.className = "pub-item";
+      row.title = "Click to load into editor";
       row.innerHTML = `
         <span>#${data.id} ${data.title} (${data.size}×${data.size})</span>
         <button type="button" class="btn-danger">Delete</button>
       `;
-      row.querySelector("button").addEventListener("click", async () => {
-        await deleteDoc(doc(db, "levels", d.id));
+      row.addEventListener("click", () => loadLevelIntoEditor(data));
+      row.querySelector("button").addEventListener("click", async (e) => {
+        e.stopPropagation();
+        await deleteDoc(doc(db, "levels", docId));
+        setStatus(`Deleted Sector ${data.id} ("${data.title}") from cloud.`, true);
         loadPublishedLevels();
       });
       listEl.appendChild(row);
@@ -252,13 +279,81 @@ document.getElementById("brushBar").querySelectorAll("button").forEach((btn) => 
 
 document.getElementById("lvlSize").addEventListener("change", (e) => initEmptyGrids(e.target.value));
 document.getElementById("clearMazeBtn").addEventListener("click", () => initEmptyGrids(size));
-document.getElementById("autoMazeBtn").addEventListener("click", () => {
-  const seed = Math.floor(Math.random() * 90000) + 1000;
-  const world = buildLevelWorld({ size, seed, enforceWallRatio: true, minWallRatio: 0.44, start, goal, portals, crystalCount: 15 });
+
+function generateFromSeed(seedNum) {
+  const rng = mulberry32(seedNum);
+  const portalCount = Math.max(2, Math.min(12, Number(document.getElementById("lvlPortals").value) || 6));
+  const crystalCount = Math.max(0, Math.min(50, Number(document.getElementById("lvlCrystals").value) || 18));
+
+  // Pick odd coordinates inside the maze so recursive backtracker connects cleanly
+  const randOdd = () => {
+    const maxIdx = Math.floor((size - 2) / 2);
+    return 1 + Math.floor(rng() * maxIdx) * 2;
+  };
+
+  start = { face: "BOTTOM", r: 1, c: 1 };
+  const faceOrder = ["BOTTOM", "TOP", "FRONT", "BACK", "RIGHT", "LEFT"];
+  const used = new Set([`${start.face}:${start.r},${start.c}`]);
+
+  const pickPoint = (face) => {
+    for (let i = 0; i < 40; i++) {
+      const r = randOdd();
+      const c = randOdd();
+      const key = `${face}:${r},${c}`;
+      if (!used.has(key)) {
+        used.add(key);
+        return { face, r, c };
+      }
+    }
+    return { face, r: size - 2, c: size - 2 };
+  };
+
+  portals = [];
+  let curFaceIdx = 0;
+  for (let i = 0; i < portalCount; i++) {
+    const nextFaceIdx = (curFaceIdx + 1) % faceOrder.length;
+    const type = i % 2 === 0 ? "green" : "red";
+    const id = (type === "green" ? "G" : "R") + (i + 1);
+    portals.push({
+      id,
+      type,
+      a: pickPoint(faceOrder[curFaceIdx]),
+      b: pickPoint(faceOrder[nextFaceIdx])
+    });
+    curFaceIdx = nextFaceIdx;
+  }
+
+  goal = pickPoint(faceOrder[curFaceIdx]);
+
+  const world = buildLevelWorld({
+    size,
+    seed: seedNum,
+    enforceWallRatio: true,
+    minWallRatio: 0.44,
+    start,
+    goal,
+    portals,
+    crystalCount
+  });
+
   grids = world.grids;
   crystals = world.crystals.map(({ face, r, c }) => ({ face, r, c }));
+  pendingPortal = null;
   renderGrid();
-  setStatus(`Generated maze with seed ${seed}!`, true);
+  setStatus(`Generated full 6-face maze from seed ${seedNum} (${portals.length} portals, ${crystals.length} crystals).`, true);
+}
+
+document.getElementById("genSeedBtn").addEventListener("click", () => {
+  const seedInput = document.getElementById("lvlSeed");
+  const seedNum = Number(seedInput.value) || Math.floor(Math.random() * 90000) + 1000;
+  seedInput.value = seedNum;
+  generateFromSeed(seedNum);
+});
+
+document.getElementById("autoMazeBtn").addEventListener("click", () => {
+  const seedNum = Math.floor(Math.random() * 90000) + 1000;
+  document.getElementById("lvlSeed").value = seedNum;
+  generateFromSeed(seedNum);
 });
 
 document.getElementById("validateBtn").addEventListener("click", validateLevel);
@@ -273,7 +368,7 @@ document.getElementById("publishBtn").addEventListener("click", async () => {
   const cfg = buildConfigObject();
   try {
     await setDoc(doc(db, "levels", String(cfg.id)), cfg);
-    setStatus(`☁ Published Sector 0${cfg.id} ("${cfg.title}") live to Firestore!`, true);
+    setStatus(`☁ Published Sector ${cfg.id} ("${cfg.title}") live to Firestore!`, true);
     loadPublishedLevels();
   } catch (err) {
     setStatus(`Publish failed: ${err.message}`, false);

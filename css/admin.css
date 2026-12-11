@@ -259,6 +259,13 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-family: var(--font-mono);
   font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.pub-item:hover {
+  border-color: var(--cyan);
+  background: #101a30;
 }
 
 @media (min-width: 960px) {

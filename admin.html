@@ -22,7 +22,7 @@
   <main class="admin-layout">
     <section style="display:flex;flex-direction:column;gap:16px;">
       <div class="card">
-        <h2>1. LEVEL SETTINGS</h2>
+        <h2>LEVEL SETTINGS</h2>
         <div class="form-row">
           <div class="field">
             <label for="lvlId">Level Number</label>
@@ -55,14 +55,28 @@
             </select>
           </div>
         </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="lvlSeed">Seed (Optional)</label>
+            <input type="number" id="lvlSeed" placeholder="e.g. 7777" />
+          </div>
+          <div class="field">
+            <label for="lvlPortals">Portals / Crystals</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <input type="number" id="lvlPortals" value="6" min="2" max="12" title="Portal pairs" />
+              <input type="number" id="lvlCrystals" value="18" min="0" max="50" title="Crystals" />
+            </div>
+          </div>
+        </div>
         <div class="action-bar" style="margin-bottom:0;">
-          <button type="button" class="chip-btn" id="autoMazeBtn">🎲 Auto-Fill Maze</button>
+          <button type="button" class="btn-primary" id="genSeedBtn">🌱 Generate from Seed</button>
+          <button type="button" class="chip-btn" id="autoMazeBtn">🎲 Random Seed</button>
           <button type="button" class="chip-btn" id="clearMazeBtn">🧹 Clear Floors</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>2. PUBLISHED CLOUD LEVELS</h2>
+        <h2>PUBLISHED CLOUD LEVELS</h2>
         <div class="published-list" id="publishedList">
           <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">Loading...</span>
         </div>
@@ -70,7 +84,7 @@
     </section>
 
     <section class="card">
-      <h2>3. 6-FACE VISUAL GRID PAINTER</h2>
+      <h2>6-FACE VISUAL GRID PAINTER</h2>
 
       <div class="face-tabs" id="faceTabs"></div>
 
