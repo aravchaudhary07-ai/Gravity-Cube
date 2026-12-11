@@ -21,6 +21,8 @@ export async function loadProgress(user) {
     if (snap.exists()) {
       const data = snap.data();
       const merged = {
+        callsign: data.callsign || null,
+        accentColor: data.accentColor || null,
         cleared: data.clearedLevels || local.cleared || [],
         score: data.totalScore ?? local.score ?? 0,
         crystals: data.totalCrystals ?? local.crystals ?? 0,
@@ -34,6 +36,23 @@ export async function loadProgress(user) {
     console.warn("Firestore load skipped:", err.message);
   }
   return local;
+}
+
+export async function saveProfileToCloud(user, { callsign, accentColor }) {
+  if (!user) return;
+  try {
+    await setDoc(
+      doc(db, "users", user.uid),
+      {
+        callsign,
+        accentColor,
+        updatedAt: new Date().toISOString()
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn("Firestore profile save skipped:", err.message);
+  }
 }
 
 export async function saveLevelClear({ levelId, score, crystals, moves, flips }) {

@@ -1,6 +1,6 @@
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { auth } from "../firebase-config.js";
-import { loadProgress } from "./progress.js";
+import { loadProgress, saveProfileToCloud } from "./progress.js";
 
 const PILOT_KEY = "gravity_cube_pilot";
 const PROGRESS_KEY = "gravity_cube_progress";
@@ -117,6 +117,14 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
   progress = await loadProgress(user);
+  if (user && (progress.callsign || progress.accentColor)) {
+    profile = {
+      ...(profile || {}),
+      callsign: progress.callsign || profile?.callsign,
+      accentColor: progress.accentColor || profile?.accentColor
+    };
+    localStorage.setItem(PILOT_KEY, JSON.stringify(profile));
+  }
   renderProfileUI(user);
   renderLevels();
 });
@@ -141,11 +149,18 @@ document.getElementById("closeProfileBtn").addEventListener("click", () => {
   modal.classList.remove("open");
   modal.setAttribute("aria-hidden", "true");
 });
-document.getElementById("saveProfileBtn").addEventListener("click", () => {
+document.getElementById("saveProfileBtn").addEventListener("click", async () => {
   const nextName = document.getElementById("editCallsignInput").value.trim();
   if (nextName) {
     profile = { ...(profile || {}), callsign: nextName };
     localStorage.setItem(PILOT_KEY, JSON.stringify(profile));
+    if (auth.currentUser) {
+      await updateProfile(auth.currentUser, { displayName: nextName }).catch(() => {});
+      await saveProfileToCloud(auth.currentUser, {
+        callsign: nextName,
+        accentColor: profile.accentColor || "#00f0ff"
+      });
+    }
     renderProfileUI(auth.currentUser);
   }
   modal.classList.remove("open");
