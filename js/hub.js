@@ -1,6 +1,6 @@
 import { onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { auth } from "../firebase-config.js";
-import { loadProgress, saveProfileToCloud } from "./progress.js";
+import { loadProgress, saveProfileToCloud } from "./progress.js?v=3";
 
 const PILOT_KEY = "gravity_cube_pilot";
 const PROGRESS_KEY = "gravity_cube_progress";
@@ -124,6 +124,12 @@ onAuthStateChanged(auth, async (user) => {
       accentColor: progress.accentColor || profile?.accentColor
     };
     localStorage.setItem(PILOT_KEY, JSON.stringify(profile));
+  }
+  if (user) {
+    saveProfileToCloud(user, {
+      callsign: profile?.callsign || user.displayName || user.email?.split("@")[0] || "PILOT",
+      accentColor: profile?.accentColor || "#00f0ff"
+    });
   }
   renderProfileUI(user);
   renderLevels();

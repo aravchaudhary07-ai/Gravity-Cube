@@ -41,10 +41,11 @@ export async function loadProgress(user) {
 export async function saveProfileToCloud(user, { callsign, accentColor }) {
   if (!user) return;
   try {
+    const resolvedEmail = user.email || user.providerData?.[0]?.email || null;
     await setDoc(
       doc(db, "users", user.uid),
       {
-        email: user.email || null,
+        email: resolvedEmail,
         callsign,
         accentColor,
         updatedAt: new Date().toISOString()
@@ -83,12 +84,13 @@ export async function saveLevelClear({ levelId, score, crystals, moves, flips })
   if (!user) return progress;
 
   const pilot = JSON.parse(localStorage.getItem(PILOT_KEY) || "null");
+  const resolvedEmail = user.email || user.providerData?.[0]?.email || null;
   try {
     await setDoc(
       doc(db, "users", user.uid),
       {
-        email: user.email || null,
-        callsign: pilot?.callsign || user.displayName || user.email?.split("@")[0] || "PILOT",
+        email: resolvedEmail,
+        callsign: pilot?.callsign || user.displayName || resolvedEmail?.split("@")[0] || "PILOT",
         accentColor: pilot?.accentColor || "#00f0ff",
         clearedLevels: progress.cleared,
         totalScore: progress.score,
