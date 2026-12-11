@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GRAVITY CUBE 2.0 // Sector Play</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2303060d' stroke='%2300f0ff' stroke-width='3'/%3E%3Crect x='10' y='10' width='12' height='12' rx='2' fill='%23ffcf24'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/game.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <a href="MainPage.html" class="btn-back">← HUB</a>
+      <div>
+        <h1 id="levelTitle">SECTOR 01</h1>
+        <span id="levelSub">LOADING...</span>
+      </div>
+    </div>
+
+    <div class="hud-pills">
+      <div class="pill cyan">FACE: <b id="hudFace">BOTTOM</b></div>
+      <div class="pill">POS: <b id="hudPos">(1,1)</b></div>
+      <div class="pill cyan">CRYSTALS: <b id="hudCrystals">0/0</b></div>
+      <div class="pill">FLIPS: <b id="hudFlips">0</b></div>
+      <div class="pill">SCORE: <b id="hudScore">0</b></div>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="tool-btn active" id="viewBtn">View: 1st-Person (V)</button>
+      <button type="button" class="tool-btn" id="lockBtn">Mouse Lock (L)</button>
+      <button type="button" class="tool-btn" id="recenterBtn">Recenter (C)</button>
+      <button type="button" class="tool-btn" id="resetBtn">Reset (R)</button>
+      <button type="button" class="tool-btn" id="toggleMapBtn">Map</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section id="viewport3d">
+      <div id="fpvVisor">
+        <div class="visor-frame"></div>
+        <div class="reticle-ring"><div class="reticle-dot"></div></div>
+      </div>
+
+      <div id="teleportPrompt" role="button" tabindex="0">
+        <div class="prompt-key-row">
+          <span>PRESS</span>
+          <span class="f-badge">F</span>
+          <span id="promptAction">TO FLIP GRAVITY</span>
+        </div>
+        <div class="prompt-sub" id="promptSub"></div>
+      </div>
+
+      <div class="touch-controls" aria-label="Movement controls">
+        <div></div>
+        <button type="button" class="dpad-btn" data-dir="up">▲</button>
+        <div></div>
+        <button type="button" class="dpad-btn" data-dir="left">◀</button>
+        <button type="button" class="dpad-btn" data-dir="down">▼</button>
+        <button type="button" class="dpad-btn" data-dir="right">▶</button>
+      </div>
+    </section>
+
+    <aside class="minimap-panel" id="minimapPanel">
+      <div class="minimap-title">6-FACE FOG-OF-WAR MAP</div>
+      <div class="minimap-sub">Explore the cube to reveal walls, crystals, and portals.</div>
+      <canvas id="minimapCanvas" width="356" height="275"></canvas>
+      <div class="minimap-sub">
+        Controls: <b>WASD / Arrows</b> Move • <b>Drag / L</b> Look • <b>F</b> Teleport • <b>V</b> View
+      </div>
+    </aside>
+  </main>
+
+  <div class="win-backdrop" id="winModal">
+    <div class="win-card">
+      <h2>★ CUBE CONQUERED! ★</h2>
+      <p id="winSub" style="font-size: 13px; color: #8b949e;">Sector Cleared</p>
+      <div class="win-stats" id="winStats"></div>
+      <div class="win-actions">
+        <a href="MainPage.html" class="btn-win ghost">Mission Hub</a>
+        <button type="button" class="btn-win" id="playAgainBtn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script type="module" src="js/engine/gameEngine.js"></script>
+</body>
+</html>

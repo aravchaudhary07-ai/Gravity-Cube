@@ -1,0 +1,126 @@
+export const FACES = ["TOP", "LEFT", "FRONT", "RIGHT", "BACK", "BOTTOM"];
+
+export const CAMPAIGN_LEVELS = [
+  {
+    id: 1,
+    title: "First Flip",
+    diff: "INTRO",
+    size: 11,
+    seed: 1011,
+    enforceWallRatio: true,
+    minWallRatio: 0.42,
+    crystalCount: 8,
+    start: { face: "BOTTOM", r: 1, c: 1 },
+    goal: { face: "BACK", r: 9, c: 9 },
+    portals: [
+      { id: "G1", type: "green", a: { face: "BOTTOM", r: 9, c: 5 }, b: { face: "TOP", r: 1, c: 5 } },
+      { id: "R1", type: "red", a: { face: "TOP", r: 9, c: 7 }, b: { face: "FRONT", r: 1, c: 7 } },
+      { id: "G2", type: "green", a: { face: "FRONT", r: 9, c: 3 }, b: { face: "BACK", r: 1, c: 3 } }
+    ]
+  },
+  {
+    id: 2,
+    title: "Around the Corner",
+    diff: "EASY",
+    size: 13,
+    seed: 2022,
+    enforceWallRatio: true,
+    minWallRatio: 0.44,
+    crystalCount: 15,
+    start: { face: "BOTTOM", r: 1, c: 1 },
+    goal: { face: "RIGHT", r: 11, c: 11 },
+    portals: [
+      { id: "R1", type: "red", a: { face: "BOTTOM", r: 11, c: 7 }, b: { face: "FRONT", r: 1, c: 7 } },
+      { id: "R2", type: "red", a: { face: "FRONT", r: 11, c: 3 }, b: { face: "RIGHT", r: 1, c: 3 } }
+    ]
+  },
+  {
+    id: 3,
+    title: "Hidden Vault",
+    diff: "MEDIUM",
+    size: 15,
+    seed: 3033,
+    enforceWallRatio: true,
+    minWallRatio: 0.45,
+    crystalCount: 20,
+    start: { face: "BOTTOM", r: 1, c: 1 },
+    goal: { face: "FRONT", r: 7, c: 7 },
+    portals: [
+      { id: "R1", type: "red", a: { face: "BOTTOM", r: 13, c: 5 }, b: { face: "LEFT", r: 1, c: 5 } },
+      { id: "G1", type: "green", a: { face: "LEFT", r: 13, c: 9 }, b: { face: "RIGHT", r: 1, c: 9 } },
+      { id: "R2", type: "red", a: { face: "RIGHT", r: 13, c: 7 }, b: { face: "FRONT", r: 3, c: 7 } }
+    ]
+  },
+  {
+    id: 4,
+    title: "Chain Reaction",
+    diff: "HARD",
+    size: 19,
+    seed: 4044,
+    enforceWallRatio: true,
+    minWallRatio: 0.46,
+    crystalCount: 25,
+    start: { face: "BOTTOM", r: 1, c: 1 },
+    goal: { face: "TOP", r: 17, c: 17 },
+    portals: [
+      { id: "R1", type: "red", a: { face: "BOTTOM", r: 17, c: 9 }, b: { face: "FRONT", r: 1, c: 9 } },
+      { id: "G1", type: "green", a: { face: "FRONT", r: 17, c: 15 }, b: { face: "BACK", r: 1, c: 15 } },
+      { id: "R2", type: "red", a: { face: "BACK", r: 15, c: 3 }, b: { face: "RIGHT", r: 3, c: 3 } },
+      { id: "G2", type: "green", a: { face: "RIGHT", r: 17, c: 11 }, b: { face: "LEFT", r: 1, c: 11 } },
+      { id: "R3", type: "red", a: { face: "LEFT", r: 17, c: 5 }, b: { face: "TOP", r: 1, c: 5 } }
+    ]
+  },
+  {
+    id: 5,
+    title: "Gravity Labyrinth",
+    diff: "MASTER",
+    size: 25,
+    seed: 5055,
+    enforceWallRatio: true,
+    minWallRatio: 0.48,
+    crystalCount: 25,
+    start: { face: "BOTTOM", r: 1, c: 1 },
+    goal: { face: "FRONT", r: 13, c: 13 },
+    portals: [
+      { id: "R1", type: "red", a: { face: "BOTTOM", r: 23, c: 11 }, b: { face: "FRONT", r: 1, c: 11 } },
+      { id: "G1", type: "green", a: { face: "FRONT", r: 23, c: 21 }, b: { face: "BACK", r: 1, c: 21 } },
+      { id: "R2", type: "red", a: { face: "BACK", r: 21, c: 3 }, b: { face: "RIGHT", r: 3, c: 3 } },
+      { id: "G2", type: "green", a: { face: "RIGHT", r: 23, c: 17 }, b: { face: "LEFT", r: 1, c: 17 } },
+      { id: "R3", type: "red", a: { face: "LEFT", r: 23, c: 9 }, b: { face: "TOP", r: 1, c: 9 } },
+      { id: "G3", type: "green", a: { face: "TOP", r: 23, c: 13 }, b: { face: "FRONT", r: 11, c: 13 } }
+    ]
+  }
+];
+
+export function getDailyLevel() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const seed = Number(`${y}${m}${d}`);
+  const size = 19;
+
+  return {
+    id: `daily_${y}${m}${d}`,
+    title: `Daily Cube (${y}-${m}-${d})`,
+    diff: "DAILY",
+    size,
+    seed,
+    enforceWallRatio: true,
+    minWallRatio: 0.46,
+    crystalCount: 20,
+    start: { face: "BOTTOM", r: 1, c: 1 },
+    goal: { face: "TOP", r: 17, c: 17 },
+    portals: [
+      { id: "G1", type: "green", a: { face: "BOTTOM", r: 17, c: 9 }, b: { face: "TOP", r: 1, c: 9 } },
+      { id: "R1", type: "red", a: { face: "TOP", r: 9, c: 1 }, b: { face: "LEFT", r: 9, c: 17 } },
+      { id: "G2", type: "green", a: { face: "LEFT", r: 17, c: 13 }, b: { face: "RIGHT", r: 1, c: 13 } },
+      { id: "R2", type: "red", a: { face: "RIGHT", r: 17, c: 5 }, b: { face: "TOP", r: 15, c: 15 } }
+    ]
+  };
+}
+
+export function getLevelById(id) {
+  const num = Number(id);
+  return CAMPAIGN_LEVELS.find((l) => l.id === num) || CAMPAIGN_LEVELS[0];
+}

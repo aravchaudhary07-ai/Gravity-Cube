@@ -398,6 +398,29 @@ body {
   background: rgba(0, 240, 255, 0.28);
 }
 
+.level-card.locked {
+  opacity: 0.58;
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+.level-card.locked:hover {
+  transform: none;
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.btn-level-locked {
+  display: block;
+  text-align: center;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: not-allowed;
+}
+
 /* Mechanics Strip */
 .mechanics-grid {
   display: grid;

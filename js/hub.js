@@ -1,5 +1,6 @@
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { auth } from "../firebase-config.js";
+import { loadProgress } from "./progress.js";
 
 const PILOT_KEY = "gravity_cube_pilot";
 const PROGRESS_KEY = "gravity_cube_progress";
@@ -13,7 +14,7 @@ const CAMPAIGN_LEVELS = [
 ];
 
 let profile = JSON.parse(localStorage.getItem(PILOT_KEY) || "null");
-const progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{"cleared":[],"score":0,"crystals":0}');
+let progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{"cleared":[],"score":0,"crystals":0}');
 
 function applyAccent(hex) {
   if (!hex) return;
@@ -54,14 +55,25 @@ function renderProfileUI(user) {
 }
 
 function renderLevels() {
+  const cleared = progress.cleared || [];
+  const nextLevel = CAMPAIGN_LEVELS.find((l) => !cleared.includes(l.id)) || CAMPAIGN_LEVELS[CAMPAIGN_LEVELS.length - 1];
+  const continueBtn = document.getElementById("continueBtn");
+  if (continueBtn) {
+    continueBtn.href = `game.html?level=${nextLevel.id}`;
+    continueBtn.innerHTML = `<span>▶ LAUNCH LEVEL ${nextLevel.id}</span>`;
+  }
+
   const grid = document.getElementById("levelsGrid");
   grid.innerHTML = CAMPAIGN_LEVELS.map((lvl) => {
-    const isCleared = progress.cleared?.includes(lvl.id);
+    const isCleared = cleared.includes(lvl.id);
+    const isUnlocked = lvl.id === 1 || cleared.includes(lvl.id - 1);
+    const statusLabel = isCleared ? "✓ CLEARED" : isUnlocked ? lvl.diff : "🔒 LOCKED";
+
     return `
-      <article class="level-card">
+      <article class="level-card ${isUnlocked ? "" : "locked"}">
         <div class="level-top">
           <span class="level-num">SECTOR 0${lvl.id}</span>
-          <span class="level-diff">${isCleared ? "✓ CLEARED" : lvl.diff}</span>
+          <span class="level-diff">${statusLabel}</span>
         </div>
         <div>
           <h4 class="level-title">${lvl.title}</h4>
@@ -71,7 +83,11 @@ function renderLevels() {
           <span>CRYSTALS: 0 / ${lvl.crystals}</span>
           <span>25×25</span>
         </div>
-        <a href="game.html?level=${lvl.id}" class="btn-level-play">ENTER SECTOR ➔</a>
+        ${
+          isUnlocked
+            ? `<a href="game.html?level=${lvl.id}" class="btn-level-play">ENTER SECTOR ➔</a>`
+            : `<span class="btn-level-locked">CLEAR SECTOR 0${lvl.id - 1} FIRST</span>`
+        }
       </article>
     `;
   }).join("");
@@ -95,12 +111,14 @@ function updateDailyChallenge() {
 }
 
 // Auth Gate
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   if (!user && !profile?.isGuest) {
     window.location.href = "index.html";
     return;
   }
+  progress = await loadProgress(user);
   renderProfileUI(user);
+  renderLevels();
 });
 
 // Log Out
